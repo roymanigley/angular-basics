@@ -15,4 +15,8 @@ export class AboutMeService {
   getAboutMe(): Observable<AboutMe> {
     return this.http.get<AboutMe>('/api/about-me/detail');
   }
+
+  updateAboutMe(name: string): Observable<AboutMe> {
+    return this.http.patch<AboutMe>('/api/about-me/detail/',  { name });
+  }
 }

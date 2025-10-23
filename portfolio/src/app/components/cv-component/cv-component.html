@@ -5,6 +5,7 @@
             <table class="highlight">
                 <thead>
                     <tr>
+                        <th><button class="btn" [routerLink]="['new']">Add</button></th>
                         <th>Employer</th>
                         <th>Start</th>
                         <th>End</th>
@@ -13,6 +14,10 @@
                 <tbody>
                     @for (cv of cvs; track cv.employer) {
                     <tr>
+                        <th>
+                            <button class="btn" [routerLink]="[cv.id]">Edit</button>
+                            <button class="btn red" (click)="delete(cv)">Delete</button>
+                        </th>
                         <td>{{ cv.employer }}</td>
                         <td>{{ cv.start }}</td>
                         <td>{{ cv.end }}</td>

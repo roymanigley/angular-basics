@@ -1,111 +1,85 @@
 # Instructions
 
-> Now we want to be able to edit our CV entries by using forms and then we will call a REST API to Create, Read, Update and Delete the records (CRUD)
+> Now we can finaly create the forms for `cv` and `about-me`
 
-## Setup Http Client
-Add the `provider` for the Http Client in `src/app/app.config.ts`  
+## Adapt AboutMe Service
+add following methods to the CV Service
 ```ts
-import { provideHttpClient } from '@angular/common/http';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    ...
-    provideHttpClient(),
-  ]
-};
-```
-
-## HTTP Proxy
-> To work around the `CORS` issue we will setup the HTTP proxy to map the calls to the API  
-
-create a file `proxy.conf.json` in the root directory of your Angular project:
-```json
-{
-  "/api": {
-    "target": "http://localhost:3000",
-    "secure": false,
-    "pathRewrite": {"^/api" : ""}
+  updateAboutMe(name: string): Observable<AboutMe> {
+    return this.http.patch<AboutMe>('/api/about-me/detail/',  { name });
   }
-}
 ```
-this will forward all http calls from `http://localhost:4200/api` to `http://localhost:3000` (wich will be our REST API).  
-
-But we need to let angular know that we want this to be applied, so we adapt the file `angular.json`
-```json
-...
-"serve": {
-  "options": {
-    "proxyConfig": "proxy.conf.json"
-  }
-}
-...
-```
-
-## Setup the REST API
-
-### Create the initial database
-create a file `db.json`
-```json
-{
-  "about-me": [
-    {
-      "id": "detail",
-    	"name": "Roy Manigley",
-    	"imagePath": "https://avatars.githubusercontent.com/u/7741279?v=4"
-  	}
-  ],
-  "cv": []
-}
-```
-
-### Start the REST API
-we want to add a script to start the rest-api, therefore we have to adapt the `package.json` file
-```json
-{
-  ...
-  "scripts": {
-    ...
-    "rest-api": "npx json-server db.json"
-  },
-}
-```
-now we can run the api using `npm`
-```
-npm run rest-api
-```
-
-### Test the REST API
-- http://localhost:3000/about-me
-- http://localhost:3000/cv
-
-### Test the Proxy config
-open an other terminal and run `ng serve` (dont turn off the REST API)
-
-- http://localhost:4200/api/about-me
-- http://localhost:4200/api/cv
-
-## Fetch data from the API
-now we can fetch the data for `about-me` from the API instead of having i hard coded
-
-### Adapt `src/app/services/about-me-service.ts`
+## Adapt CV Service
+add following methods to the CV Service
 ```ts
-@Injectable({
-  providedIn: 'root'
-})
-export class AboutMeService {
-
   constructor(
-    private http: HttpClient 
-  ) {}
- 
-  getAboutMe(): Observable<AboutMe> {
-    return this.http.get<AboutMe>('/api/about-me/detail');
+    private http: HttpClient
+  ) { }
+
+  getCVs(): Observable<Cv[]> {
+    return this.http.get<Cv[]>('/api/cv/');
   }
+
+  getCV(id: string): Observable<Cv> {
+    return this.http.get<Cv>(`/api/cv/${id}`);
+  }
+
+  createCV(cv: Cv): Observable<Cv> {
+    return this.http.post<Cv>(`/api/cv/`, cv);
+  }
+
+  updateCV(id: string, cv: Cv): Observable<Cv> {
+    return this.http.put<Cv>(`/api/cv/${id}/`, cv);
+  }
+
+  deleteCV(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/cv/${id}/`);
+  }
+```
+## Adapt CV Model
+add the `id` to the model, this will be needed for interactions with the API
+```ts
+export class Cv {
+    public id?: string
+    constructor(
+        public employer?: string,
+        public start?: number,
+        public end?: number
+    ) {
+    }
 }
 ```
-### Adapt `src/app/components/about-me-component.ts`
+## AboutMe form (`TemplateForm`)
+### `about-me-component`
+> Here we will add links to the Create Edit page and add the delete functionality  
+- [src/app/components/about-me-component/about-me-component.ts](/portfolio/src/app/components/about-me-component/about-me-component.ts)
+- [src/app/components/about-me-component/about-me-component.html](/portfolio/src/app/components/about-me-component/about-me-component.html)
+
+
+## CV form (`ReactiveForm`)
+
+### Generate new CV component
+```
+ng generate component components/cv-edit-component
+```
+### `cv-edit-component`
+> Here we will define the form and handle the update and creation of Cv records  
+
+- [src/app/components/cv-edit-component/cv-edit-component.ts](/portfolio/src/app/components/cv-edit-component/cv-edit-component.ts)
+- [src/app/components/cv-edit-component/cv-edit-component.html](/portfolio/src/app/components/cv-edit-component/cv-edit-component.html)
+
+### `cv-component`
+> Here we will add links to the Create Edit page and add the delete functionality  
+- [src/app/components/cv-component/cv-component.ts](/portfolio/src/app/components/cv-component/cv-component.ts)
+- [src/app/components/cv-component/cv-component.html](/portfolio/src/app/components/cv-component/cv-component.html)
+
+### Adapt the route in `src/app/app.routers.ts`
 ```ts
-  ngOnInit(): void {
-    this.aboutMeService.getAboutMe().subscribe(aboutMe => this.aboutMe = aboutMe)
-  }
+export const routes: Routes = [
+    ...
+    {path: 'cv', component: CvComponent},
+    {path: 'cv/new', component: CvEditComponent},
+    {path: 'cv/:id', component: CvEditComponent},
+    ...
+];
 ```

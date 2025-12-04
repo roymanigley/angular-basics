@@ -1,85 +1,107 @@
 # Instructions
 
-> Now we can finaly create the forms for `cv` and `about-me`
+> Now we want to internationalize (i18n) our Application
 
-## Adapt AboutMe Service
-add following methods to the CV Service
-```ts
-  updateAboutMe(name: string): Observable<AboutMe> {
-    return this.http.patch<AboutMe>('/api/about-me/detail/',  { name });
-  }
+## Install `ngx-translate`
+copy the following command in to your terminal
+```bash
+npm i @ngx-translate/core @ngx-translate/http-loader
 ```
-## Adapt CV Service
-add following methods to the CV Service
+## Setup the HTTP Loader
+adapt your `src/app/app.config.ts`
 ```ts
+import {ApplicationConfig, provideZoneChangeDetection} from "@angular/core";
+import {provideTranslateService, provideTranslateLoader} from "@ngx-translate/core";
+import {provideTranslateHttpLoader} from "@ngx-translate/http-loader";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    ...
+    provideTranslateService({
+      loader: provideTranslateHttpLoader({
+        prefix: '/assets/i18n/',
+        suffix: '.json'
+      }),
+      fallbackLang: 'en',
+      lang: 'en'
+    })
+  ],
+};
+```
+## Initialize the `TranslateService`
+Adapt your `src/app/app.ts`
+```ts
+import { Component, signal } from '@angular/core';
+import { RouterModule, RouterOutlet } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, RouterModule, TranslatePipe],
+  templateUrl: './app.html',
+  styleUrl: './app.css'
+})
+export class App {
+
   constructor(
-    private http: HttpClient
-  ) { }
-
-  getCVs(): Observable<Cv[]> {
-    return this.http.get<Cv[]>('/api/cv/');
+    private translate: TranslateService
+  ) {
+    this.translate.addLangs(['de', 'en', 'jp']);
+    this.translate.setFallbackLang('en');
+    this.setLanguage('en');
   }
 
-  getCV(id: string): Observable<Cv> {
-    return this.http.get<Cv>(`/api/cv/${id}`);
+  setLanguage(language: string): void {
+    this.translate.use(language);    
   }
-
-  createCV(cv: Cv): Observable<Cv> {
-    return this.http.post<Cv>(`/api/cv/`, cv);
-  }
-
-  updateCV(id: string, cv: Cv): Observable<Cv> {
-    return this.http.put<Cv>(`/api/cv/${id}/`, cv);
-  }
-
-  deleteCV(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/cv/${id}/`);
-  }
-```
-## Adapt CV Model
-add the `id` to the model, this will be needed for interactions with the API
-```ts
-export class Cv {
-    public id?: string
-    constructor(
-        public employer?: string,
-        public start?: number,
-        public end?: number
-    ) {
-    }
 }
 ```
-## AboutMe form (`TemplateForm`)
-### `about-me-component`
-> Here we will add links to the Create Edit page and add the delete functionality  
-- [src/app/components/about-me-component/about-me-component.ts](/portfolio/src/app/components/about-me-component/about-me-component.ts)
-- [src/app/components/about-me-component/about-me-component.html](/portfolio/src/app/components/about-me-component/about-me-component.html)
 
+add the following files:
 
-## CV form (`ReactiveForm`)
-
-### Generate new CV component
+`public/de.json`
+```json
+{
+    "test": "Der Test!",
+    "about-me": "Über mich",
+    "cv": "Lebenslauf"
+}
 ```
-ng generate component components/cv-edit-component
+
+
+`public/en.json`
+```json
+{
+    "test": "The Test!",
+    "about-me": "About me",
+    "cv": "CV"
+}
 ```
-### `cv-edit-component`
-> Here we will define the form and handle the update and creation of Cv records  
 
-- [src/app/components/cv-edit-component/cv-edit-component.ts](/portfolio/src/app/components/cv-edit-component/cv-edit-component.ts)
-- [src/app/components/cv-edit-component/cv-edit-component.html](/portfolio/src/app/components/cv-edit-component/cv-edit-component.html)
-
-### `cv-component`
-> Here we will add links to the Create Edit page and add the delete functionality  
-- [src/app/components/cv-component/cv-component.ts](/portfolio/src/app/components/cv-component/cv-component.ts)
-- [src/app/components/cv-component/cv-component.html](/portfolio/src/app/components/cv-component/cv-component.html)
-
-### Adapt the route in `src/app/app.routers.ts`
-```ts
-export const routes: Routes = [
-    ...
-    {path: 'cv', component: CvComponent},
-    {path: 'cv/new', component: CvEditComponent},
-    {path: 'cv/:id', component: CvEditComponent},
-    ...
-];
+`public/jp.json`
+```json
+{
+    "test": "テスト！",
+    "about-me": "私について",
+    "cv": "履歴書"
+}
+```
+dapt your `src/app/app.html` file
+```html
+<nav class="teal">
+    <div class="nav-wrapper">
+        <a href="#" class="center brand-logo">Portfolio: Roy Manigley</a>
+        <ul id="nav-mobile" class="right hide-on-med-and-down">
+            <li><a [routerLink]="['/about-me']" routerLinkActive="active">{{ 'about-me' | translate}}</a></li>
+            <li><a [routerLink]="['/cv']" routerLinkActive="active">{{ 'cv' | translate }}</a></li>
+        </ul>
+    </div>
+</nav>
+<div class="container">
+    <router-outlet />
+</div>
+<button (click)="setLanguage('en')">EN</button>
+<button (click)="setLanguage('de')">DE</button>
+<button (click)="setLanguage('jp')">日</button>
+{{ 'test' | translate }}
 ```
